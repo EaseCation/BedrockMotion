@@ -33,7 +33,7 @@ java {
 }
 
 dependencies {
-    api 'net.easecation.fork.unnamed:mocha:3.0.1-ec.2' // EaseCation Mocha fork
+    api 'net.easecation.fork.unnamed:mocha:3.0.1-ec.3' // EaseCation Mocha fork
     // CubeConverter comes in two flavors with the same classes: cubeconverter-gson (plain Gson, NeoForge) and
     // cubeconverter (ViaVersion-relocated Gson, ViaProxy). Since 1.2.0 this library is built and published
     // against the plain-Gson flavor, which carries the render-controller uv_anim API it uses; ViaProxy-side
