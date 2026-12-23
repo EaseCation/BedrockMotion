@@ -15,6 +15,8 @@ import net.easecation.bedrockmotion.mocha.MoLangEvaluationContext;
 import net.easecation.bedrockmotion.mocha.OverlayBinding;
 import net.easecation.bedrockmotion.pack.definitions.AnimationDefinitions;
 import org.joml.Vector3f;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import team.unnamed.mocha.runtime.Scope;
 import team.unnamed.mocha.runtime.value.MutableObjectBinding;
 import team.unnamed.mocha.runtime.value.Value;
@@ -22,8 +24,13 @@ import team.unnamed.mocha.runtime.value.Value;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class Animator {
+    private static final Logger LOGGER = LoggerFactory.getLogger(Animator.class);
+    private static final Set<String> WARNED_BLEND_WEIGHTS = ConcurrentHashMap.newKeySet();
+
     private final AnimationEventListener listener;
     private final AnimationDefinitions.AnimationData data;
     private final AnimationClock clock;
@@ -78,18 +85,30 @@ public class Animator {
                     + data.animation().getIdentifier() + ": " + timeUpdate, exception);
         }
 
-        final String authoredWeight = data.animation().getBlendWeightExpression();
-        try {
-            this.authoredBlendWeight = authoredWeight == null || authoredWeight.isBlank()
-                    ? null : MoLangEngine.compile(authoredWeight);
-        } catch (IOException exception) {
-            throw new IllegalArgumentException("Invalid blend_weight in "
-                    + data.animation().getIdentifier() + ": " + authoredWeight, exception);
-        }
+        this.authoredBlendWeight = compileBlendWeight(data.animation());
 
         this.animationStartMS = clock.timeMillis();
         this.customTimeUpdatedMillis = this.animationStartMS;
         this.firstPlay = true;
+    }
+
+    /**
+     * Animators are created while rendering, and packs with a malformed blend_weight played fine while the
+     * field was ignored, so a bad expression falls back to full weight instead of failing.
+     */
+    private static MoLangEngine.CompiledExpression compileBlendWeight(Animation animation) {
+        final String authored = animation.getBlendWeightExpression();
+        if (authored == null || authored.isBlank()) {
+            return null;
+        }
+        try {
+            return MoLangEngine.compile(authored);
+        } catch (IOException | RuntimeException exception) {
+            if (WARNED_BLEND_WEIGHTS.add(authored)) {
+                LOGGER.warn("Ignoring invalid blend_weight in {}: {}", animation.getIdentifier(), authored, exception);
+            }
+            return null;
+        }
     }
 
     public void animate(IBoneModel model) throws IOException {

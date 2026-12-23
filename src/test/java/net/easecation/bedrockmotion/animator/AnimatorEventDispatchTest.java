@@ -75,6 +75,25 @@ class AnimatorEventDispatchTest {
     }
 
     @Test
+    void malformedBlendWeightPlaysAtFullWeight() throws Exception {
+        for (String weight : List.of("\"(q.calm)) ? 0.001 : 1\"", "{}", "null")) {
+            final Animation animation = Animation.parse(JsonParser.parseString("""
+                    {"animations":{"animation.test.broken":{"loop":true,"override_previous_animation":true,
+                      "blend_weight":%s,
+                      "bones":{"rightarm":{"rotation":[40,0,0]}}}}}
+                    """.formatted(weight)).getAsJsonObject()).getFirst();
+            final RecordingListener listener = new RecordingListener();
+            final Animator animator = new Animator(listener,
+                    new AnimationDefinitions.AnimationData(animation, AnimateBuilder.build(animation)), new AnimationClock.Client());
+            animator.setBaseScope(listener.scope);
+            final TestBoneModel model = new TestBoneModel();
+            animator.advance();
+            animator.animate(model, false);
+            assertEquals(40.0F, model.rotation.x, 1.0e-4F, weight);
+        }
+    }
+
+    @Test
     void animTimeUpdateAdvancesOncePerDistinctRenderFrame() throws Exception {
         final Animation animation = Animation.parse(JsonParser.parseString("""
                 {"animations":{"animation.test.clock":{

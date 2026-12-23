@@ -70,7 +70,7 @@ public class Animation {
                 animation.setTimePassExpression(animationObject.get("anim_time_update").getAsString());
             }
 
-            if (animationObject.has("blend_weight")) {
+            if (animationObject.get("blend_weight") instanceof JsonPrimitive) {
                 animation.setBlendWeightExpression(animationObject.get("blend_weight").getAsString());
             }
 
