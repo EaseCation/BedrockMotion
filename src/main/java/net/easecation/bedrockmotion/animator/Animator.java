@@ -28,6 +28,8 @@ public class Animator {
     private final AnimationDefinitions.AnimationData data;
     private final AnimationClock clock;
     private final MoLangEngine.CompiledExpression animationTimeUpdate;
+    /** The animation's own blend_weight; null when the author left it out. */
+    private final MoLangEngine.CompiledExpression authoredBlendWeight;
     private final String[] overrideBones;
 
     private long animationStartMS;
@@ -74,6 +76,15 @@ public class Animator {
         } catch (IOException exception) {
             throw new IllegalArgumentException("Invalid anim_time_update in "
                     + data.animation().getIdentifier() + ": " + timeUpdate, exception);
+        }
+
+        final String authoredWeight = data.animation().getBlendWeightExpression();
+        try {
+            this.authoredBlendWeight = authoredWeight == null || authoredWeight.isBlank()
+                    ? null : MoLangEngine.compile(authoredWeight);
+        } catch (IOException exception) {
+            throw new IllegalArgumentException("Invalid blend_weight in "
+                    + data.animation().getIdentifier() + ": " + authoredWeight, exception);
         }
 
         this.animationStartMS = clock.timeMillis();
@@ -190,6 +201,15 @@ public class Animator {
         scope.set("query", reusableOverlay);
         scope.set("q", reusableOverlay);
 
+        // The animation's own blend_weight multiplies the weight its owner assigned. It only scales
+        // this sample: the clock and events keep running while the animation is faded out.
+        final float weight = this.authoredBlendWeight == null ? this.blendWeight
+                : this.blendWeight * (float) MoLangEngine.eval(scope, this.evaluationContext,
+                        this.authoredBlendWeight).getAsNumber();
+        if (!(weight > 0) || weight == Float.POSITIVE_INFINITY) {
+            return;
+        }
+
         // Use IBoneModel's own lazily-built bone index (cached permanently by McBoneModel)
         Map<String, IBoneTarget> boneIndex = model.getBoneIndex();
         // override_previous_animation is a per-layer sampling rule, not a first-start event.
@@ -200,7 +220,7 @@ public class Animator {
         }
 
         AnimationHelper.animateAtSeconds(scope, this.evaluationContext, model, data.compiled(), elapsedSeconds,
-                this.blendWeight, TEMP_VEC, boneIndex);
+                weight, TEMP_VEC, boneIndex);
     }
 
     private void dispatchEvents(boolean completedNow) {

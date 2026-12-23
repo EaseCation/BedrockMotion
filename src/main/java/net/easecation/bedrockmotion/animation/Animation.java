@@ -24,6 +24,7 @@ public class Animation {
     private ValueOrValue<?> loop;
     private String startDelay = "", loopDelay = "";
     private String timePassExpression = "";
+    private String blendWeightExpression = "";
     private boolean resetBeforePlay; // override_previous_animation
     private float animationLength = -1;
     private List<Cube> cubes = new ArrayList<>();
@@ -67,6 +68,10 @@ public class Animation {
 
             if (animationObject.has("anim_time_update")) {
                 animation.setTimePassExpression(animationObject.get("anim_time_update").getAsString());
+            }
+
+            if (animationObject.has("blend_weight")) {
+                animation.setBlendWeightExpression(animationObject.get("blend_weight").getAsString());
             }
 
             if (animationObject.has("override_previous_animation")) {
@@ -180,6 +185,7 @@ public class Animation {
         copy.startDelay = this.startDelay;
         copy.loopDelay = this.loopDelay;
         copy.timePassExpression = this.timePassExpression;
+        copy.blendWeightExpression = this.blendWeightExpression;
         copy.resetBeforePlay = this.resetBeforePlay;
         copy.animationLength = this.animationLength;
         copy.cubes = this.cubes.stream().map(Cube::immutableCopy).toList();
@@ -214,6 +220,11 @@ public class Animation {
     public void setTimePassExpression(final String timePassExpression) {
         this.ensureMutable();
         this.timePassExpression = timePassExpression;
+    }
+
+    public void setBlendWeightExpression(final String blendWeightExpression) {
+        this.ensureMutable();
+        this.blendWeightExpression = blendWeightExpression;
     }
 
     public void setResetBeforePlay(final boolean resetBeforePlay) {

@@ -44,6 +44,36 @@ class AnimatorEventDispatchTest {
         assertEquals(0.0F, model.rotation.z, 1.0e-4F);
     }
 
+    /** The authored weight scales the owner's weight; at zero even override_previous_animation leaves the pose alone. */
+    @Test
+    void authoredBlendWeightScalesThePoseAndReleasesItAtZero() throws Exception {
+        final Animation animation = Animation.parse(JsonParser.parseString("""
+                {"animations":{"animation.test.weight":{"loop":true,"override_previous_animation":true,
+                  "blend_weight":"1.0 - q.calm",
+                  "bones":{"rightarm":{"rotation":[40,0,0]}}}}}
+                """).getAsJsonObject()).getFirst().immutableCopy();
+        final RecordingListener listener = new RecordingListener();
+        final Animator animator = new Animator(listener,
+                new AnimationDefinitions.AnimationData(animation, AnimateBuilder.build(animation)), new AnimationClock.Client());
+        animator.setBaseScope(listener.scope);
+        final MutableObjectBinding query = (MutableObjectBinding) listener.scope.get("query");
+        final TestBoneModel model = new TestBoneModel();
+        animator.advance();
+
+        animator.animate(model, false);
+        assertEquals(40.0F, model.rotation.x, 1.0e-4F);
+
+        query.set("calm", Value.of(0.75));
+        animator.setBlendWeight(0.5F);
+        animator.animate(model, false);
+        assertEquals(5.0F, model.rotation.x, 1.0e-4F);
+
+        query.set("calm", Value.of(1.0));
+        model.rotation.set(20.0F, 0.0F, 0.0F);
+        animator.animate(model, false);
+        assertEquals(20.0F, model.rotation.x, 1.0e-4F);
+    }
+
     @Test
     void animTimeUpdateAdvancesOncePerDistinctRenderFrame() throws Exception {
         final Animation animation = Animation.parse(JsonParser.parseString("""

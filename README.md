@@ -100,6 +100,11 @@ Requires Java 17+.
 | [JOML](https://github.com/JOML-CI/JOML) | Math (vectors, matrices, quaternions) |
 | [Gson](https://github.com/google/gson) | JSON parsing |
 
+## Authored blend weight
+
+An animation's own `blend_weight` multiplies the weight assigned by its controller or caller, and is evaluated
+in the same scope as its channels. It only scales the sampled pose; the clock and events keep running at zero.
+
 ## Rotation-space crossfades
 
 Author sampling preserves fractional seconds from `anim_time_update`; do not round that value
