@@ -15,6 +15,9 @@ import org.junit.jupiter.api.Test;
 import team.unnamed.mocha.parser.ast.BinaryExpression;
 import team.unnamed.mocha.parser.ast.DoubleExpression;
 import team.unnamed.mocha.runtime.Scope;
+import team.unnamed.mocha.runtime.value.Function;
+import team.unnamed.mocha.runtime.value.MutableObjectBinding;
+import team.unnamed.mocha.runtime.value.Value;
 
 import java.util.List;
 import java.util.Map;
@@ -61,6 +64,35 @@ class PackManagerProfileTest {
         assertNull(legacyTransformation.keyframes()[0]);
         legacyCompiled.boneAnimations().clear();
         assertTrue(legacyCompiled.boneAnimations().isEmpty());
+    }
+
+    @Test
+    void firstPersonItemChannelsEvaluatePivotsInTheCurrentScope() {
+        // 复用同一份已编译的原版动画，分别传入无枢轴、标准骨架和非标准骨架。
+        for (PackManager manager : List.of(new PackManager(List.of()), PackManager.fromServerAnimationLayers(List.of()))) {
+            VBUAnimation animation = manager.getAnimationDefinitions().getAnimations()
+                    .get("animation.player.first_person.empty_hand").compiled();
+            for (String side : List.of("left", "right")) {
+                AnimateTransformation.ResolvedComponent[] position = animation.boneAnimations()
+                        .get(side + "item").getFirst().keyframes()[0].post();
+                for (double[] pivots : List.of(new double[]{0, 0, 0}, new double[]{22, 15, 1},
+                        new double[]{21.5, 14.5, 1}, new double[]{23, 14, -2})) {
+                    Scope scope = MoLangEngine.newScope();
+                    MutableObjectBinding query = new MutableObjectBinding();
+                    query.set("get_default_bone_pivot", (Function<Object>) (context, args) -> {
+                        String name = args.next().eval().getAsString();
+                        double axis = args.next().eval().getAsNumber();
+                        if (name.equals(side + "arm") && axis == 1) return Value.of(pivots[0]);
+                        assertEquals(side + "item", name);
+                        return Value.of(pivots[axis == 1 ? 1 : 2]);
+                    });
+                    scope.set("q", query);
+                    scope.set("query", query);
+                    assertEquals(pivots[0] - pivots[1] - 7, MoLangEngine.eval(scope, position[1].expr()).getAsNumber(), 1e-6);
+                    assertEquals(-pivots[2], MoLangEngine.eval(scope, position[2].expr()).getAsNumber(), 1e-6);
+                }
+            }
+        }
     }
 
     @Test

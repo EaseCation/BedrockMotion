@@ -7,7 +7,7 @@ plugins {
 // (artifactId = project name), see GeyserWorkspace docs/maven-coordinates.md. Was com.github.EaseCation:BedrockMotion.
 group = 'net.easecation'
 base.archivesName = 'BedrockMotion'
-version = '1.2.1'
+version = '1.2.2'
 
 repositories {
     // EaseCation private repository (Aliyun Yunxiao Packages), only for net.easecation.* coordinates.
